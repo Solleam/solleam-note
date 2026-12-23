@@ -1,0 +1,14 @@
+{
+  "name": "solleam-note",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-23",
+  "workers_dev": false,
+  "keep_vars": true,
+  "preview_urls": true,
+  "routes": [
+    { "pattern": "note.solleam.com", "custom_domain": true }
+  ],
+  "kv_namespaces": [
+    { "binding": "PB", "id": "5612220123334dcd83d62eb02252cf48" }
+  ]
+}
