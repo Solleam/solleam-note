@@ -273,11 +273,15 @@ function renderAppHtml(siteKey, noteId) {
     $("theme-btn").onclick = () => { theme = theme === "dark" ? "light" : "dark"; localStorage.setItem("solleam-theme", theme); applyTheme(); };
     $("lang-btn").onclick = () => { lang = lang === "zh" ? "en" : "zh"; localStorage.setItem("solleam-lang", lang); applyLang(); };
 
-    // Base64URL helpers
-    const toB64u = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+    // Base64URL helpers (loop avoids spread stack limit on large notes)
+    const toB64u = bytes => {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
+    };
     const fromB64u = str => {
       const pad = "=".repeat((4 - (str.length % 4)) % 4);
-      const bin = atob((str + pad).replace(/-/g,"+").replace(/_/g,"/"));
+      const bin = atob((str + pad).replaceAll("-","+").replaceAll("_","/"));
       return Uint8Array.from(bin, c => c.charCodeAt(0));
     };
 
