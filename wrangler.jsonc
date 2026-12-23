@@ -10,5 +10,11 @@
   ],
   "kv_namespaces": [
     { "binding": "PB", "id": "5612220123334dcd83d62eb02252cf48" }
+  ],
+  "migrations": [
+    {
+      "tag": "delete-livechannel",
+      "deleted_classes": ["LiveChannel"]
+    }
   ]
 }
