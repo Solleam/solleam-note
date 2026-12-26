@@ -39,13 +39,34 @@ async function verifyTurnstile(request, env, token) {
 function renderAppHtml(siteKey, noteId) {
   const safeSiteKey = JSON.stringify(siteKey || "");
   const safeNoteId = JSON.stringify(noteId || "");
+  const isReadView = Boolean(noteId);
+  const robotsMeta = isReadView ? "noindex, nofollow" : "index, follow";
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Note · Solleam</title>
-  <meta name="description" content="End-to-end encrypted burn-after-reading notes on Cloudflare Edge." />
+  <title>Note · Solleam — 端到端加密阅后即焚笔记 | E2EE Burn-After-Reading Notes</title>
+  <meta name="description" content="浏览器端 AES-256-GCM 端到端加密阅后即焚笔记，密钥仅留在链接 # 之后，服务端不可见，支持两步防误烧与 Turnstile 防护。Free zero-knowledge encrypted burn notes on Cloudflare Edge." />
+  <meta name="keywords" content="阅后即焚, 加密笔记, 端到端加密, AES-256-GCM, 临时文本分享, burn after reading, encrypted notes, privnote alternative, zero knowledge pastebin" />
+  <meta name="robots" content="${robotsMeta}" />
+  <link rel="canonical" href="https://note.solleam.com/" />
+  <link rel="alternate" hreflang="zh-CN" href="https://note.solleam.com/" />
+  <link rel="alternate" hreflang="en" href="https://note.solleam.com/" />
+  <link rel="alternate" hreflang="x-default" href="https://note.solleam.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Solleam Note" />
+  <meta property="og:title" content="阅后即焚加密笔记 | Encrypted Burn Notes — Solleam" />
+  <meta property="og:description" content="Client-side AES-256-GCM encryption with zero-knowledge #fragment keys, burn-after-reading confirmation, max 1 MB / 30 days." />
+  <meta property="og:url" content="https://note.solleam.com/" />
+  <meta property="og:image" content="https://solleam.com/og/note-og.png" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:locale:alternate" content="en_US" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="阅后即焚加密笔记 | Encrypted Burn Notes" />
+  <meta name="twitter:description" content="Zero-knowledge AES-256-GCM burn-after-reading notes on Cloudflare Edge." />
+  <meta name="twitter:image" content="https://solleam.com/og/note-og.png" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Solleam Note — 阅后即焚加密笔记","url":"https://note.solleam.com/","description":"Zero-knowledge client-side AES-256-GCM encrypted burn-after-reading notes running on Cloudflare Workers and KV.","inLanguage":["zh-CN","en"],"isAccessibleForFree":true,"applicationCategory":"SecurityApplication","operatingSystem":"Web Browser","author":{"@type":"Person","name":"Solleam","url":"https://solleam.com"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"服务器能看到我的笔记内容吗？","acceptedAnswer":{"@type":"Answer","text":"不能。默认开启浏览器端 AES-256-GCM 加密，密钥只保存在分享链接 # 之后，不会发送给服务器。"}},{"@type":"Question","name":"Can link preview bots accidentally burn my note?","acceptedAnswer":{"@type":"Answer","text":"No. Solleam Note uses a two-step confirmation button before reading and deleting a burn-after-reading note."}}]}]}</script>
   <meta name="color-scheme" content="light dark" />
   ${siteKey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>' : ""}
   <style>
@@ -226,7 +247,10 @@ function renderAppHtml(siteKey, noteId) {
       </div>
     </div>
   </div>
-  <footer>Powered by <a href="https://solleam.com">Solleam</a> · Max 1 MB · Max 30 Days</footer>
+  <footer>
+    Powered by <a href="https://solleam.com">Solleam</a> · Max 1 MB · Max 30 Days
+    <p style="max-width:740px;margin:8px auto 0;font-size:12px;line-height:1.6;">Solleam Note 提供免费零知识端到端加密阅后即焚笔记服务，密钥仅留在 URL # 片段中，配合两步确认防误烧与 Cloudflare Turnstile 防护。Zero-knowledge AES-256-GCM burn-after-reading notes.</p>
+  </footer>
 
   <script>
     const SITE_KEY = ${safeSiteKey};
@@ -422,6 +446,26 @@ function renderAppHtml(siteKey, noteId) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    // SEO & GEO endpoints
+    if (url.pathname === "/robots.txt") {
+      return new Response(
+        "User-agent: *\nAllow: /\nDisallow: /n/\nDisallow: /api/\n\nUser-agent: OAI-SearchBot\nAllow: /\nDisallow: /n/\n\nUser-agent: GPTBot\nAllow: /\nDisallow: /n/\n\nUser-agent: ClaudeBot\nAllow: /\nDisallow: /n/\n\nUser-agent: PerplexityBot\nAllow: /\nDisallow: /n/\n\nSitemap: https://note.solleam.com/sitemap.xml\n",
+        { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } }
+      );
+    }
+    if (url.pathname === "/sitemap.xml") {
+      return new Response(
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>https://note.solleam.com/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>1.0</priority></url>\n</urlset>\n`,
+        { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } }
+      );
+    }
+    if (url.pathname === "/llms.txt") {
+      return new Response(
+        `# Solleam Note (note.solleam.com)\n\n> Zero-knowledge AES-256-GCM end-to-end encrypted burn-after-reading notes on Cloudflare Workers + KV. 浏览器端 AES-256-GCM 端到端加密阅后即焚笔记。\n\n## Key Facts / 核心特性\n- Encryption: Client-side Web Crypto AES-256-GCM; key lives only in URL #fragment and never reaches the server.\n- Burn protection: Two-step click-to-reveal prevents chat link-preview bots from prematurely burning notes.\n- Limits: Max 1 MB per note, TTL from 10 min up to 30 days.\n- Abuse protection: Cloudflare Turnstile verification + WAF rate limiting.\n- Privacy: Shared note URLs (/n/:id) send noindex, nofollow and are disallowed in robots.txt.\n- Parent site: https://solleam.com/tools/\n`,
+        { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } }
+      );
+    }
 
     // POST /api/notes — create note (Turnstile protected)
     if (url.pathname === "/api/notes" && request.method === "POST") {
